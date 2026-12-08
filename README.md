@@ -62,6 +62,10 @@ The Streamlit dashboard allows users to:
 - Visualize sensor values
 - Save and review prediction history
 
+## Dashboard Preview
+
+![Predictive Maintenance Dashboard](images/dashboard.png)
+
 ## Project Structure
 
 ```text
