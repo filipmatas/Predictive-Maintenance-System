@@ -11,17 +11,21 @@ st.set_page_config(
     layout="wide"
 )
 
-# Load the trained machine learning model
+# Load the trained model
 model = joblib.load("models/failure_prediction_model.pkl")
 
 # Dashboard title
 st.title("Predictive Maintenance System")
 st.write("Machine condition monitoring and failure prediction")
 
+st.info(
+    "This project uses synthetic machine sensor data. "
+    "Predictions are for demonstration and learning purposes only."
+)
+
 # Sidebar
 st.sidebar.header("Machine Sensor Data")
 
-# Sensor inputs
 temperature = st.sidebar.slider("Temperature (°C)", 0, 150, 70)
 vibration = st.sidebar.slider("Vibration", 0.0, 15.0, 2.5)
 rpm = st.sidebar.slider("RPM", 500, 2500, 1500)
@@ -39,7 +43,7 @@ col3.metric("RPM", rpm)
 col4.metric("Load", f"{load} %")
 col5.metric("Runtime", f"{runtime} h")
 
-# Prepare sensor data for prediction
+# Prepare sensor data
 sensor_data = pd.DataFrame({
     "temperature": [temperature],
     "vibration": [vibration],
@@ -48,10 +52,8 @@ sensor_data = pd.DataFrame({
     "runtime": [runtime]
 })
 
-# Predict machine failure
+# Predict machine condition
 prediction = model.predict(sensor_data)
-
-# Calculate failure probability
 failure_probability = model.predict_proba(sensor_data)[0][1]
 
 # Display prediction
@@ -62,20 +64,32 @@ if prediction[0] == 1:
 else:
     st.success("Machine condition: NORMAL")
 
-# Display failure probability
+# Display failure risk
 st.subheader("Failure Risk")
 
 st.progress(float(failure_probability))
 
 st.metric(
-    "Failure Probability",
+    "Model Failure Score",
     f"{failure_probability * 100:.2f}%"
 )
 
-# Set the history file path
+st.caption(
+    "This score is estimated by the machine learning model. "
+    "It is not a validated real-world failure probability."
+)
+
+# Display risk level
+if failure_probability >= 0.7:
+    st.error("HIGH RISK - Machine inspection recommended")
+elif failure_probability >= 0.3:
+    st.warning("MEDIUM RISK - Monitor machine condition")
+else:
+    st.success("LOW RISK - Machine operating normally")
+
+# Save prediction history
 history_file = "data/prediction_history.csv"
 
-# Save prediction only when the button is clicked
 if st.button("Save Prediction to History"):
 
     history_record = pd.DataFrame({
@@ -100,21 +114,23 @@ if st.button("Save Prediction to History"):
     history.to_csv(history_file, index=False)
     st.success("Prediction saved successfully!")
 
+# Display prediction history
+st.subheader("Prediction History")
+
 if os.path.exists(history_file):
     history = pd.read_csv(history_file)
+
     st.dataframe(history, use_container_width=True)
+
+    st.subheader("Failure Risk Over Time")
+
+    st.line_chart(
+        history,
+        x="timestamp",
+        y="failure_probability"
+    )
 else:
     st.info("No predictions saved yet.")
-
-history.to_csv(history_file, index=False)
-
-# Display machine condition
-if failure_probability >= 0.7:
-    st.error("HIGH RISK - Machine inspection recommended")
-elif failure_probability >= 0.3:
-    st.warning("MEDIUM RISK - Monitor machine condition")
-else:
-    st.success("LOW RISK - Machine operating normally")
 
 # Display sensor charts
 st.subheader("Machine Sensor Overview")
@@ -138,11 +154,3 @@ with col3:
 with col4:
     st.write("Load")
     st.bar_chart({"Load (%)": [load]})
-
-st.subheader("Failure Risk Over Time")
-
-st.line_chart(
-    history,
-    x="timestamp",
-    y="failure_probability"
-)
